@@ -20,24 +20,17 @@ declare global {
 
 const auth = (...roles: Role[]) =>
   catchAsync(async (req, res, next) => {
-    const authHeader = req.headers.authorization;
-
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({
-        success: false,
-        message: "Unauthorized - No token provided",
-      });
-    }
-
-    const token = authHeader.split(" ")[1];
+    const token = req.cookies.accessToken
+      ? req.cookies.accessToken
+      : req.headers.authorization?.startsWith("Bearer ")
+        ? req.headers.authorization.split(" ")[1]
+        : req.headers.authorization;
 
     try {
       const decoded = jwt.verify(
         token as string,
         config.jwt_access_secret as string,
       ) as JwtPayload;
-
-      console.log("Decoded Token:", decoded);
 
       if (!roles.includes(decoded.role)) {
         return res.status(403).json({

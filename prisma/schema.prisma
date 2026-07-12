@@ -19,6 +19,8 @@ model User {
   password String
   role     Role   @default(CUSTOMER)
 
+  orders Order[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -30,12 +32,52 @@ model Service {
   title       String // e.g., "AC Deep Cleaning", "Sofa Washing"
   description String?
   serviceType ServiceType
-  price       Decimal     @db.Decimal(10, 2) // Single source of truth for base pricing
+  price       Decimal     @db.Decimal(10, 2) 
+
+  orders Order[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@map("services")
+}
+
+model Order {
+  id String @id @default(uuid())
+  userId   String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  serviceId String
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  quantity Int @default(1)
+  totalPrice Decimal @db.Decimal(10, 2) // Total price for the order
+  orderStatus OrderStatus @default(PENDING)
+
+  payment Payment?
+
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("orders")
+}
+
+model Payment{
+  id String @id @default(uuid())
+
+  transactionId String @unique
+  orderId String @unique
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  amount Decimal @db.Decimal(10, 2)
+  status PaymentStatus @default(PENDING)
+
+  meta Json?
+
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 // ==========================================================
@@ -53,6 +95,15 @@ enum PaymentStatus {
   PAID
   FAILED
   CANCELLED
+}
+
+enum OrderStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  FAILED
+  REFUNDED
 }
 
 enum ServiceType {

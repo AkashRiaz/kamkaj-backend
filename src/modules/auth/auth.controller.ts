@@ -11,13 +11,20 @@ const login = catchAsync(async (req, res) => {
     throw new Error("Email and password are required");
   }
 
-  const response = await authService.login(payload);
+  const { accessToken, user } = await authService.login(payload);
+
+  res.cookie("accessToken", accessToken, {
+    httpOnly: true,
+    secure: false,
+    sameSite: "none",
+    maxAge: 2 * 24 * 60 * 60 * 1000,
+  });
 
   sendResponse(res, {
     success: true,
     statusCode: httpStatus.OK,
     message: "Login successful",
-    data: response,
+    data: { accessToken, user },
   });
 });
 
